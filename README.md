@@ -21,7 +21,7 @@ Installez Helm si ce n’est pas déjà fait. Sur Ubuntu : `sudo snap install he
 
     helm install \
       --namespace=monitoring \
-      --version=13.2.1 \
+      --version=3.10.2 \
       --set=service.type=NodePort \
       prometheus \
       prometheus-community/prometheus
