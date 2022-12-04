@@ -1,92 +1,187 @@
-# Monitoring
+Installer Prometheus pour monitorer le cluster Minikube
+-------------------------------------------------------
+
+Pour comprendre les stratégies de déploiement et mise à jour d’application dans Kubernetes (deployment and rollout strategies) nous allons installer puis mettre à jour une application d’exemple et observer comment sont gérées les requêtes vers notre application en fonction de la stratégie de déploiement choisie.
+
+Pour cette observation on peut utiliser un outil de monitoring. Nous utiliserons ce TP comme prétexte pour installer une des stack les plus populaires et intégrée avec kubernetes : Prometheus et Grafana. Prometheus est un projet de la Cloud Native Computing Foundation.
+
+Prometheus est un serveur de métriques c’est à dire qu’il enregistre des informations précises (de petite taille) sur différents aspects d’un système informatique et ce de façon périodique en effectuant généralement des requêtes vers les composants du système (metrics scraping).
 
 
+### Installer Prometheus avec Helm
 
-## Getting started
+Installez Helm si ce n’est pas déjà fait. Sur Ubuntu : `sudo snap install helm --classic`
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+*   Créons un namespace pour prometheus et grafana : `kubectl create namespace monitoring`
+    
+*   Ajoutez le dépot de chart **Prometheus** et **kube-state-metrics**: `helm repo add prometheus-community https://prometheus-community.github.io/helm-charts` puis `helm repo add kube-state-metrics https://kubernetes.github.io/kube-state-metrics` puis mise à jours des dépots helm `helm repo update`.
+    
+*   Installez ensuite le chart prometheus :
+    
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+    helm install \
+      --namespace=monitoring \
+      --version=13.2.1 \
+      --set=service.type=NodePort \
+      prometheus \
+      prometheus-community/prometheus
+    
 
-## Add your files
+### kube-state-metrics et le monitoring du cluster
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+Le chart officiel installe par défaut en plus de Prometheus, kube-state-metrics qui est une intégration automatique de kubernetes et prometheus.
 
-```
-cd existing_repo
-git remote add origin https://gitlab.com/eps_devops/monitoring.git
-git branch -M main
-git push -uf origin main
-```
+Une fois le chart installé vous pouvez visualisez les informations dans Lens, dans la premiere section du menu de gauche `Cluster`.
 
-## Integrate with your tools
+### Déployer notre application d’exemple (goprom) et la connecter à prometheus
 
-- [ ] [Set up project integrations](https://gitlab.com/eps_devops/monitoring/-/settings/integrations)
+Nous allons installer une petite application d’exemple en go.
 
-## Collaborate with your team
+*   Téléchargez le code de l’application et de son déploiement depuis github: `git clone https://github.com/e-lie/k8s-deployment-strategies`
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Automatically merge when pipeline succeeds](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+Nous allons d’abord construire l’image docker de l’application à partir des sources. Cette image doit être stockée dans le registry de minikube pour pouvoir être ensuite déployée dans le cluster. En mode développement Minikube s’interface de façon très fluide avec la ligne de commande Docker grace à quelques variable d’environnement : `minikube docker-env`
 
-## Test and Deploy
+*   Changez le contexte de docker cli pour pointer vers minikube avec `eval` et la commande précédente.
 
-Use the built-in continuous integration in GitLab.
+réponse:
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing(SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+    eval $(minikube docker-env)
+    docker system info | grep Name # devrait afficher minikube si le contexte docker est correctement défini.
+    
 
-***
+*   Allez dans le dossier `goprom_app` et “construisez” l’image docker de l’application avec le tag `uptime-formation/goprom`.
 
-# Editing this README
+réponse:
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thank you to [makeareadme.com](https://www.makeareadme.com/) for this template.
+    cd goprom_app
+    docker build -t uptime-formation/goprom .
+    
 
-## Suggestions for a good README
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+*   Allez dans le dossier de la première stratégie `recreate` et ouvrez le fichier `app-v1.yml`. Notez que `image:` est à `uptime-formation/goprom` et qu’un paramètre `imagePullPolicy` est défini à `Never`. Ainsi l’image sera récupéré dans le registry local du docker de minikube ou sont stockées les images buildées localement plutôt que récupéré depuis un registry distant.
+    
+*   Appliquez ce déploiement kubernetes:
+    
 
-## Name
-Choose a self-explaining name for your project.
+réponse:
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+    cd '../k8s-strategies/1 - recreate'
+    kubectl apply -f app-v1.yml
+    
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+### Observons notre application et son déploiement kubernetes
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+*   Explorez le fichier de code go de l’application `main.go` ainsi que le fichier de déploiement `app-v1.yml`. Quelles sont les routes http exposées par l’application ?
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+réponse:
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+*   L’application est accessible sur le port `8080` du conteneur et la route `/`.
+*   L’application expose en plus deux routes de diagnostic (`probe`) kubernetes sur le port `8086` sur `/live` pour la `liveness` et `/ready` pour la `readiness` (cf [https://kubernetes.io/docs/](https://kubernetes.io/docs/))
+*   Enfin, `goprom` expose une route spécialement pour le monitoring Prometheus sur le port `9101` et la route `/metrics`
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+*   Faites un forwarding de port `Minikube` pour accéder au service `goprom` dans votre navigateur.
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+réponse:
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+    minikube service goprom
+    
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+*   Faites un forwarding de port pour accéder au service `goprom-metrics` dans votre navigateur. Quelles informations récupère-t-on sur cette route ?
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+réponse:
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+    minikube service goprom-metrics
+    
 
-## License
-For open source projects, say how it is licensed.
+*   Pour tester le service `prometheus-server` nous avons besoin de le mettre en mode NodePort (et non ClusterIP par défaut). Modifiez le service dans Lens pour changer son type.
+    
+*   Exposez le service avec Minikube (n’oubliez pas de préciser le namespace monitoring).
+    
+*   Vérifiez que prometheus récupère bien les métriques de l’application avec la requête PromQL : `sum(rate(http_requests_total{app="goprom"}[5m])) by (version)`.
+    
+*   Quelle est la section des fichiers de déploiement qui indique à prometheus ou récupérer les métriques ?
+    
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+réponse:
+
+    apiVersion: apps/v1
+    kind: Deployment
+    ...
+    spec:
+    ...
+      template:
+        metadata:
+    ...
+          annotations:
+            prometheus.io/scrape: "true"
+            prometheus.io/port: "9101"
+    
+
+### Installer et configurer Grafana pour visualiser les requêtes
+
+Grafana est une interface de dashboard de monitoring facilement intégrable avec Prometheus. Elle va nous permettre d’afficher un histogramme en temps réel du nombre de requêtes vers l’application.
+
+Créez un secret Kubernetes pour stocker le loging admin de grafana.
+
+    cat <<EOF | kubectl apply -n monitoring -f -
+    apiVersion: v1
+    kind: Secret
+    metadata:
+      namespace: monitoring
+      name: grafana-auth
+    type: Opaque
+    data:
+      admin-user: $(echo -n "admin" | base64 -w0)
+      admin-password: $(echo -n "admin" | base64 -w0)
+    EOF
+    
+
+Ensuite, installez le chart Grafana en précisant quelques paramètres:
+
+    helm repo add grafana https://grafana.github.io/helm-charts
+    helm repo update
+    helm install \
+      --namespace=monitoring \
+      --version=6.1.17 \
+      --set=admin.existingSecret=grafana-auth \
+      --set=service.type=NodePort \
+      --set=service.nodePort=32001 \
+      grafana \
+      grafana/grafana
+    
+
+Maintenant Grafana est installé vous pouvez y acccéder en forwardant le port du service grace à Minikube:
+
+    $ minikube service grafana
+    
+
+Pour vous connectez utilisez, username: `admin`, password: `admin`.
+
+Il faut ensuite connecter Grafana à Prometheus, pour ce faire ajoutez une `DataSource`:
+
+    Name: prometheus
+    Type: Prometheus
+    Url: http://prometheus-server
+    Access: Server
+    
+
+Créer une dashboard avec un Graphe. Utilisez la requête prometheus (champ query suivante):
+
+    sum(rate(http_requests_total{app="goprom"}[5m])) by (version)
+    
+
+Pour avoir un meilleur aperçu de la version de l’application accédée au fur et à mesure du déploiement, ajoutez `{{version}}` dans le champ `legend`.
+
+### Observer un basculement de version
+
+Ce TP est basé sur l’article suivant: [https://blog.container-solutions.com/kubernetes-deployment-strategies](https://blog.container-solutions.com/kubernetes-deployment-strategies)
+
+Maintenant que l’environnement a été configuré :
+
+*   Lisez l’article.
+*   Vous pouvez testez les différentes stratégies de déploiement en lisant leur `README.md`.
+*   En résumé, pour les plus simple, on peut:
+    *   appliquer le fichier `app-v1.yml` pour une stratégie.
+    *   lançer la commande suivante pour effectuer des requêtes régulières sur l’application: `service=$(minikube service goprom --url) ; while sleep 0.1; do curl "$service"; done`
+    *   Dans un second terminal (pendant que les requêtes tournent) appliquer le fichier `app-v2.yml` correspondant.
+    *   Observez la réponse aux requêtes dans le terminal ou avec un graphique adapté dans `graphana` (Il faut configurer correctement le graphique pour observer de façon lisible la transition entre v1 et v2). Un aperçu en image des histogrammes du nombre de requêtes en fonction des versions 1 et 2 est disponible dans chaque dossier de stratégie.
+    *   supprimez le déploiement+service avec `delete -f` ou dans Lens.
