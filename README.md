@@ -170,18 +170,3 @@ Créer une dashboard avec un Graphe. Utilisez la requête prometheus (champ quer
     
 
 Pour avoir un meilleur aperçu de la version de l’application accédée au fur et à mesure du déploiement, ajoutez `{{version}}` dans le champ `legend`.
-
-### Observer un basculement de version
-
-Ce TP est basé sur l’article suivant: [https://blog.container-solutions.com/kubernetes-deployment-strategies](https://blog.container-solutions.com/kubernetes-deployment-strategies)
-
-Maintenant que l’environnement a été configuré :
-
-*   Lisez l’article.
-*   Vous pouvez testez les différentes stratégies de déploiement en lisant leur `README.md`.
-*   En résumé, pour les plus simple, on peut:
-    *   appliquer le fichier `app-v1.yml` pour une stratégie.
-    *   lançer la commande suivante pour effectuer des requêtes régulières sur l’application: `service=$(minikube service goprom --url) ; while sleep 0.1; do curl "$service"; done`
-    *   Dans un second terminal (pendant que les requêtes tournent) appliquer le fichier `app-v2.yml` correspondant.
-    *   Observez la réponse aux requêtes dans le terminal ou avec un graphique adapté dans `graphana` (Il faut configurer correctement le graphique pour observer de façon lisible la transition entre v1 et v2). Un aperçu en image des histogrammes du nombre de requêtes en fonction des versions 1 et 2 est disponible dans chaque dossier de stratégie.
-    *   supprimez le déploiement+service avec `delete -f` ou dans Lens.
