@@ -21,7 +21,7 @@ Installez Helm si ce n’est pas déjà fait. Sur Ubuntu : `sudo snap install he
 
     helm install \
       --namespace=monitoring \
-      --version=3.10.2 \
+      --version=19.0.0 \
       --set=service.type=NodePort \
       prometheus \
       prometheus-community/prometheus
@@ -49,15 +49,15 @@ réponse:
     docker system info | grep Name # devrait afficher minikube si le contexte docker est correctement défini.
     
 
-*   Allez dans le dossier `goprom_app` et “construisez” l’image docker de l’application avec le tag `uptime-formation/goprom`.
+*   Allez dans le dossier `goprom_app` et “construisez” l’image docker de l’application avec le tag `usernamme/goprom`.
 
 réponse:
 
     cd goprom_app
-    docker build -t uptime-formation/goprom .
+    docker build -t username/goprom .
     
 
-*   Allez dans le dossier de la première stratégie `recreate` et ouvrez le fichier `app-v1.yml`. Notez que `image:` est à `uptime-formation/goprom` et qu’un paramètre `imagePullPolicy` est défini à `Never`. Ainsi l’image sera récupéré dans le registry local du docker de minikube ou sont stockées les images buildées localement plutôt que récupéré depuis un registry distant.
+*   Allez dans le dossier de la première stratégie `recreate` et ouvrez le fichier `app-v1.yml`. Notez que `image:` est à `username/goprom` et qu’un paramètre `imagePullPolicy` est défini à `Never`. Ainsi l’image sera récupéré dans le registry local du docker de minikube ou sont stockées les images buildées localement plutôt que récupéré depuis un registry distant.
     
 *   Appliquez ce déploiement kubernetes:
     
@@ -141,7 +141,7 @@ Ensuite, installez le chart Grafana en précisant quelques paramètres:
     helm repo update
     helm install \
       --namespace=monitoring \
-      --version=6.1.17 \
+      --version=9.2.4 \
       --set=admin.existingSecret=grafana-auth \
       --set=service.type=NodePort \
       --set=service.nodePort=32001 \
