@@ -18,14 +18,14 @@ Installez Helm si ce n’est pas déjà fait. Sur Ubuntu : `sudo snap install he
     
 *   Installez ensuite le chart prometheus :
     
-
+```
     helm install \
       --namespace=monitoring \
       --version=19.0.0 \
       --set=service.type=NodePort \
       prometheus \
       prometheus-community/prometheus
-    
+```   
 
 ### kube-state-metrics et le monitoring du cluster
 
@@ -44,18 +44,18 @@ Nous allons d’abord construire l’image docker de l’application à partir d
 *   Changez le contexte de docker cli pour pointer vers minikube avec `eval` et la commande précédente.
 
 réponse:
-
+```
     eval $(minikube docker-env)
     docker system info | grep Name # devrait afficher minikube si le contexte docker est correctement défini.
-    
+```    
 
 *   Allez dans le dossier `goprom_app` et “construisez” l’image docker de l’application avec le tag `usernamme/goprom`.
 
 réponse:
-
+```
     cd goprom_app
     docker build -t username/goprom .
-    
+```    
 
 *   Allez dans le dossier de la première stratégie `recreate` et ouvrez le fichier `app-v1.yml`. Notez que `image:` est à `username/goprom` et qu’un paramètre `imagePullPolicy` est défini à `Never`. Ainsi l’image sera récupéré dans le registry local du docker de minikube ou sont stockées les images buildées localement plutôt que récupéré depuis un registry distant.
     
@@ -63,10 +63,10 @@ réponse:
     
 
 réponse:
-
+```
     cd '../k8s-strategies/1 - recreate'
     kubectl apply -f app-v1.yml
-    
+```   
 
 ### Observons notre application et son déploiement kubernetes
 
@@ -81,16 +81,16 @@ réponse:
 *   Faites un forwarding de port `Minikube` pour accéder au service `goprom` dans votre navigateur.
 
 réponse:
-
+```
     minikube service goprom
-    
+```   
 
 *   Faites un forwarding de port pour accéder au service `goprom-metrics` dans votre navigateur. Quelles informations récupère-t-on sur cette route ?
 
 réponse:
-
+```
     minikube service goprom-metrics
-    
+```   
 
 *   Pour tester le service `prometheus-server` nous avons besoin de le mettre en mode NodePort (et non ClusterIP par défaut). Modifiez le service dans Lens pour changer son type.
     
