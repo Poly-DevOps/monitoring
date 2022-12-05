@@ -151,7 +151,7 @@ Ensuite, installez le chart Grafana en précisant quelques paramètres:
 
 Maintenant Grafana est installé vous pouvez y acccéder en forwardant le port du service grace à Minikube:
 
-    $ minikube service grafana
+     minikube service grafana
     
 
 Pour vous connectez utilisez, username: `admin`, password: `admin`.
