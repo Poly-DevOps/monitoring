@@ -65,7 +65,7 @@ réponse:
 réponse:
 ```
     cd '../k8s-strategies/1 - recreate'
-    kubectl apply -f app-v1.yml
+    kubectl apply -f app-v1.yaml
 ```   
 
 ### Observons notre application et son déploiement kubernetes
