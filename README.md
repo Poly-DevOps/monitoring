@@ -141,7 +141,7 @@ Ensuite, installez le chart Grafana en précisant quelques paramètres:
     helm repo update
     helm install \
       --namespace=monitoring \
-      --version=9.3.0 \
+      --version=6.45.0 \
       --set=admin.existingSecret=grafana-auth \
       --set=service.type=NodePort \
       --set=service.nodePort=32001 \
