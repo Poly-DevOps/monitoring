@@ -21,7 +21,7 @@ Installez Helm si ce n’est pas déjà fait. Sur Ubuntu : `sudo snap install he
 ```
     helm install \
       --namespace=monitoring \
-      --version=19.0.0 \
+      --version=25.8.0 \
       --set=service.type=NodePort \
       prometheus \
       prometheus-community/prometheus
@@ -141,7 +141,7 @@ Ensuite, installez le chart Grafana en précisant quelques paramètres:
     helm repo update
     helm install \
       --namespace=monitoring \
-      --version=6.45.0 \
+      --version=7.0.11 \
       --set=admin.existingSecret=grafana-auth \
       --set=service.type=NodePort \
       --set=service.nodePort=32001 \
