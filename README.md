@@ -70,20 +70,6 @@ Nous allons installer une petite application d’exemple en langage Go.
   - `/ready` pour la readiness
 - `goprom` expose une route dédiée au monitoring Prometheus sur le port `9101` : `/metrics`
 
-### Accéder à l’application
-
-- Faites un port-forwarding pour accéder au service `goprom` dans votre navigateur :
-  ```bash
-  kubectl port-forward svc/goprom 8080:8080
-  ```
-  Accédez ensuite à `http://localhost:8080`.
-
-- Faites un port-forwarding pour accéder au service `goprom-metrics` :
-  ```bash
-  kubectl port-forward svc/goprom-metrics 9101:9101
-  ```
-  Sur `http://localhost:9101/metrics`, vous pourrez voir toutes les métriques récoltées par l’application.
-
 ### Configurer Prometheus pour récupérer les métriques
 
 Si le service `prometheus-server` est en mode `ClusterIP`, passez-le en mode `NodePort` via Lens ou avec un `kubectl edit` sur le service.  
@@ -158,14 +144,14 @@ Grafana est une interface de dashboard de monitoring facilement intégrable avec
 
 ---
 
-## Importer et utiliser le Dashboard Node Exporter Full
+## Importer et utiliser le Dashboard Kubernetes Dashboard
 
-Pour aller plus loin dans le monitoring, vous pouvez importer un dashboard complet afin de visualiser des métriques détaillées sur les nœuds du cluster. Le dashboard **Node Exporter Full** (ID 1860) est un exemple très populaire.
+Pour aller plus loin dans le monitoring, vous pouvez importer un dashboard complet afin de visualiser des métriques détaillées sur les nœuds du cluster. Le dashboard **Kubernetes Dashboard** (ID 18283) est un exemple très populaire.
 
 ### Étapes d’importation d'un dashboard existant
 
 1. **Télécharger le JSON du Dashboard :**  
-   Accédez au lien [Node Exporter Full - Dashboard ID 1860](https://grafana.com/grafana/dashboards/1860-node-exporter-full/) et cliquez sur "Download JSON" pour télécharger le fichier sur votre machine.
+   Accédez au lien [Kubernetes Dashboard - Dashboard ID 18283](https://grafana.com/grafana/dashboards/18283-kubernetes-dashboard/) et cliquez sur "Download JSON" pour télécharger le fichier sur votre machine.
 
 2. **Importer le Dashboard dans Grafana :**
    - Connectez-vous à Grafana.
@@ -175,7 +161,7 @@ Pour aller plus loin dans le monitoring, vous pouvez importer un dashboard compl
    - Cliquez sur “Import” pour finaliser.
 
 3. **Visualisation :**
-   Le dashboard “Node Exporter Full” est maintenant disponible et vous permettra de visualiser :
+   Le dashboard “Kubernetes Dashboard” est maintenant disponible et vous permettra de visualiser :
    - L’utilisation du CPU, de la mémoire, du disque
    - Les IO système
    - Le réseau
