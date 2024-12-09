@@ -54,7 +54,7 @@ Nous allons installer une petite application d’exemple en langage Go.
 
 2. Appliquez ce déploiement Kubernetes :
    ```bash
-   cd 'k8s-deployment-strategies/1 - recreate'
+   cd 'k8s-deployment-strategies/k8s_stategies/1 - recreate'
    kubectl apply -f app-v1.yaml
    ```
 
