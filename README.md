@@ -1,5 +1,5 @@
-Installer Prometheus pour monitorer le cluster Minikube
--------------------------------------------------------
+Installer Prometheus pour monitorer le cluster Minikube/K8s sur Docker Desktop
+------------------------------------------------------------------------------
 
 Pour comprendre les stratégies de déploiement et mise à jour d’application dans Kubernetes (deployment and rollout strategies) nous allons installer puis mettre à jour une application d’exemple et observer comment sont gérées les requêtes vers notre application en fonction de la stratégie de déploiement choisie.
 
@@ -21,7 +21,7 @@ Installez Helm si ce n’est pas déjà fait. Sur Ubuntu : `sudo snap install he
 ```
     helm install \
       --namespace=monitoring \
-      --version=25.8.0 \
+      --version=26.0.0 \
       --set=service.type=NodePort \
       prometheus \
       prometheus-community/prometheus
@@ -35,30 +35,11 @@ Une fois le chart installé vous pouvez visualisez les informations dans Lens, d
 
 ### Déployer notre application d’exemple (goprom) et la connecter à prometheus
 
-Nous allons installer une petite application d’exemple en go.
+Nous allons installer une petite application d’exemple en langage go.
 
 *   Téléchargez le code de l’application et de son déploiement depuis github: `git clone https://gitlab.com/eps_devops/k8s-deployment-strategies.git`
 
-Nous allons d’abord construire l’image docker de l’application à partir des sources. Cette image doit être stockée dans le registry de minikube pour pouvoir être ensuite déployée dans le cluster. En mode développement Minikube s’interface de façon très fluide avec la ligne de commande Docker grace à quelques variable d’environnement : `minikube docker-env`
-
-*   Changez le contexte de docker cli pour pointer vers minikube avec `eval` et la commande précédente.
-
-réponse:
-```
-    eval $(minikube docker-env)
-    docker system info | grep Name # devrait afficher minikube si le contexte docker est correctement défini.
-```    
-
-*   Allez dans le dossier `goprom_app` et “construisez” l’image docker de l’application avec le tag `usernamme/goprom`.
-
-réponse:
-```
-    cd goprom_app
-    docker build -t username/goprom .
-```    
-
-*   Allez dans le dossier de la première stratégie `recreate` et ouvrez le fichier `app-v1.yml`. Notez que `image:` est à `username/goprom` et qu’un paramètre `imagePullPolicy` est défini à `Never`. Ainsi l’image sera récupéré dans le registry local du docker de minikube ou sont stockées les images buildées localement plutôt que récupéré depuis un registry distant.
-    
+   
 *   Appliquez ce déploiement kubernetes:
     
 
@@ -141,7 +122,7 @@ Ensuite, installez le chart Grafana en précisant quelques paramètres:
     helm repo update
     helm install \
       --namespace=monitoring \
-      --version=7.0.11 \
+      --version=8.6.4 \
       --set=admin.existingSecret=grafana-auth \
       --set=service.type=NodePort \
       --set=service.nodePort=32001 \
