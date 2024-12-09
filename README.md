@@ -47,7 +47,7 @@ Nous allons installer une petite application d’exemple en langage Go.
 
 1. Téléchargez le code de l’application et de son déploiement depuis GitLab :
    ```bash
-   git clone https://gitlab.com/eps_devops/k8s-deployment-strategies.git
+   git clone https://gitlab.com/devops_tps/k8s-deployment-strategies.git
    ```
 
 2. Appliquez ce déploiement Kubernetes :
