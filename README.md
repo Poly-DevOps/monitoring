@@ -6,6 +6,8 @@ Pour cette observation, nous allons utiliser un outil de monitoring. Nous utilis
 
 Prometheus est un serveur de métriques, c’est-à-dire qu’il enregistre des informations précises (de petite taille) sur différents aspects d’un système informatique, et ce de façon périodique, en interrogeant les composants du système (metrics scraping).
 
+**Note :** Pour exécuter l’ensemble des commandes Bash ci-dessous, utilisez l’invite de commande `Git Bash` (disponible avec Git pour Windows) ou un terminal Bash sur votre système.
+
 ## Installer Prometheus avec Helm
 
 1. Installez Helm si ce n’est pas déjà fait. Sur Ubuntu :
@@ -70,25 +72,24 @@ Nous allons installer une petite application d’exemple en langage Go.
 
 ### Accéder à l’application
 
-- Faites un port-forwarding de Minikube pour accéder au service `goprom` dans votre navigateur :
+- Faites un port-forwarding pour accéder au service `goprom` dans votre navigateur :
   ```bash
-  minikube service goprom
+  kubectl port-forward svc/goprom 8080:8080
   ```
+  Accédez ensuite à `http://localhost:8080`.
 
 - Faites un port-forwarding pour accéder au service `goprom-metrics` :
   ```bash
-  minikube service goprom-metrics
+  kubectl port-forward svc/goprom-metrics 9101:9101
   ```
-  Sur cette route `/metrics`, vous pourrez voir toutes les métriques récoltées par l’application.
+  Sur `http://localhost:9101/metrics`, vous pourrez voir toutes les métriques récoltées par l’application.
 
 ### Configurer Prometheus pour récupérer les métriques
 
-- Si le service `prometheus-server` est en mode `ClusterIP`, passez-le en mode `NodePort` via Lens ou avec un `kubectl edit` sur le service.
-- Exposez ensuite Prometheus avec Minikube :
-  ```bash
-  minikube service prometheus-server -n monitoring
-  ```
-- Dans Prometheus, vérifiez que les métriques de l’application sont récupérées via la requête PromQL :
+Si le service `prometheus-server` est en mode `ClusterIP`, passez-le en mode `NodePort` via Lens ou avec un `kubectl edit` sur le service.  
+Vous pourrez ensuite accéder à Prometheus via `http://localhost:<nodePort>`.
+
+Dans Prometheus, vérifiez que les métriques de l’application sont récupérées via la requête PromQL :
   ```promql
   sum(rate(http_requests_total{app="goprom"}[5m])) by (version)
   ```
@@ -135,10 +136,7 @@ Grafana est une interface de dashboard de monitoring facilement intégrable avec
      grafana/grafana
    ```
 
-3. Accédez à Grafana via Minikube :
-   ```bash
-   minikube service grafana -n monitoring
-   ```
+3. Accédez à Grafana via `http://localhost:32001`  
    Identifiants par défaut : `admin/admin`.
 
 ### Ajouter une DataSource Prometheus dans Grafana
