@@ -1,4 +1,4 @@
-# Monitoring + Service Mesh Observability sur Minikube / Kubernetes
+# Monitoring + Service Mesh Observability sur Kubernetes
 ## Prometheus + Grafana (kube-prometheus-stack) + Istio + Kiali
 
 Objectifs de ce TP :
@@ -95,7 +95,7 @@ Identifiant :
 
 ```bash
 kubectl port-forward -n monitoring \
-  svc/kube-prom-stack-kube-prometheus-prometheus 9090:9090
+  svc/kube-prom-stack-kube-prome-prometheus 9090:9090
 ```
 
 Accès :
@@ -124,7 +124,7 @@ Dans Grafana :
 
 ---
 
-## 4) Installer Istio uniquement avec Helm (sans istioctl)
+## 4) Installer Istio avec Helm
 
 ### 4.1 Ajouter le repo Istio
 
