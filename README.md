@@ -1,172 +1,341 @@
-# Installer Prometheus pour monitorer le cluster Minikube/K8s sur Docker Desktop
+# Monitoring + Service Mesh Observability sur Minikube / Kubernetes
+## Prometheus + Grafana (kube-prometheus-stack) + Istio + Kiali
 
-Pour comprendre les stratégies de déploiement et mise à jour d’applications dans Kubernetes (deployment and rollout strategies), nous allons installer puis mettre à jour une application d’exemple et observer comment sont gérées les requêtes vers notre application en fonction de la stratégie de déploiement choisie.
+Objectifs de ce TP :
+1. Installer une stack de monitoring **prête à l’emploi** avec le chart Helm  
+   **kube-prometheus-stack** (Prometheus, Grafana, Alertmanager, kube-state-metrics, node-exporter, etc.).
+2. Ajouter une couche d’observabilité **Service Mesh** avec **Istio + Kiali**.
+3. Déployer un **exemple microservices** pour tester :
+   - métriques cluster
+   - métriques des workloads
+   - métriques de trafic inter-services (mesh)
+   - visualisation dans **Grafana** et **Kiali**
 
-Pour cette observation, nous allons utiliser un outil de monitoring. Nous utiliserons ce TP comme prétexte pour installer une des stacks les plus populaires et intégrée avec Kubernetes : **Prometheus** et **Grafana**. Prometheus est un projet de la Cloud Native Computing Foundation.
+> Ce TP sert aussi de support d’observation pour les stratégies de déploiement (Recreate, RollingUpdate, Canary, Blue/Green, Shadow), en s’appuyant sur les métriques et la topologie réseau.
 
-Prometheus est un serveur de métriques, c’est-à-dire qu’il enregistre des informations précises (de petite taille) sur différents aspects d’un système informatique, et ce de façon périodique, en interrogeant les composants du système (metrics scraping).
+---
 
-**Note :** Pour exécuter l’ensemble des commandes Bash ci-dessous, utilisez l’invite de commande `Git Bash` (disponible avec Git pour Windows) ou un terminal Bash sur votre système.
+## Prérequis
 
-## Installer Prometheus avec Helm
+- Un cluster Kubernetes opérationnel :
+  - **Minikube** ou
+  - **Kubernetes sur Docker Desktop**
+- `kubectl`
+- **Helm déjà installé** (requis)
 
-1. Installez Helm si ce n’est pas déjà fait. Sur Ubuntu :
-   ```bash
-   sudo snap install helm --classic
-   ```
+**Note :** Exécutez les commandes Bash via `Git Bash` (Windows) ou un terminal Bash classique.
 
-2. Créez un namespace pour Prometheus et Grafana :
-   ```bash
-   kubectl create namespace monitoring
-   ```
+---
 
-3. Ajoutez le dépôt de charts **Prometheus** et **kube-state-metrics** :
-   ```bash
-   helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
-   helm repo add kube-state-metrics https://kubernetes.github.io/kube-state-metrics
-   helm repo update
-   ```
+## 1) Installer Prometheus + Grafana avec kube-prometheus-stack
 
-4. Installez ensuite le chart Prometheus :
-   ```bash
-   helm install \
-     --namespace=monitoring \
-     --version=26.0.0 \
-     --set=service.type=NodePort \
-     prometheus \
-     prometheus-community/prometheus
-   ```
+### 1.1 Créer le namespace
 
-## kube-state-metrics et le monitoring du cluster
+```bash
+kubectl create namespace monitoring
+````
 
-Le chart officiel installe par défaut, en plus de Prometheus, kube-state-metrics, qui est une intégration automatique de Kubernetes et Prometheus.
+### 1.2 Ajouter le repo Helm
 
-Une fois le chart installé, vous pouvez visualiser les informations dans Lens, dans la première section du menu de gauche `Cluster`.
-
-## Déployer notre application d’exemple (goprom) et la connecter à Prometheus
-
-Nous allons installer une petite application d’exemple en langage Go.
-
-1. Téléchargez le code de l’application et de son déploiement depuis GitLab :
-   ```bash
-   git clone https://gitlab.com/devops_tps/k8s-deployment-strategies.git
-   ```
-
-2. Appliquez ce déploiement Kubernetes :
-   ```bash
-   cd 'k8s-deployment-strategies/k8s_stategies/1 - recreate'
-   kubectl apply -f app-v1.yaml
-   ```
-
-## Observons notre application et son déploiement Kubernetes
-
-- Explorez le fichier de code Go de l’application `main.go` ainsi que le fichier de déploiement `app-v1.yml`.
-
-### Routes exposées par l’application
-
-- L’application est accessible sur le port `8080` du conteneur et la route `/`.
-- L’application expose en plus deux routes de diagnostic (`probe`) Kubernetes sur le port `8086` :
-  - `/live` pour la liveness
-  - `/ready` pour la readiness
-- `goprom` expose une route dédiée au monitoring Prometheus sur le port `9101` : `/metrics`
-
-### Configurer Prometheus pour récupérer les métriques
-
-Si le service `prometheus-server` est en mode `ClusterIP`, passez-le en mode `NodePort` via Lens ou avec un `kubectl edit` sur le service.  
-Vous pourrez ensuite accéder à Prometheus via `http://localhost:<nodePort>`.
-
-Dans Prometheus, vérifiez que les métriques de l’application sont récupérées via la requête PromQL :
-  ```promql
-  sum(rate(http_requests_total{app="goprom"}[5m])) by (version)
-  ```
-
-### Annotations pour Prometheus
-
-Dans le `Deployment` de l’application, les annotations indiquant à Prometheus où récupérer les métriques sont :
-```yaml
-annotations:
-  prometheus.io/scrape: "true"
-  prometheus.io/port: "9101"
+```bash
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo update
 ```
 
-## Installer et configurer Grafana
+### 1.3 Installer le chart
 
-Grafana est une interface de dashboard de monitoring facilement intégrable avec Prometheus. Elle va nous permettre d’afficher un histogramme en temps réel du nombre de requêtes vers l’application.
+```bash
+helm install kube-prom-stack prometheus-community/kube-prometheus-stack \
+  -n monitoring
+```
 
-1. Créez un secret Kubernetes pour stocker le login admin de Grafana :
-   ```bash
-   cat <<EOF | kubectl apply -n monitoring -f -
-   apiVersion: v1
-   kind: Secret
-   metadata:
-     namespace: monitoring
-     name: grafana-auth
-   type: Opaque
-   data:
-     admin-user: $(echo -n "admin" | base64 -w0)
-     admin-password: $(echo -n "admin" | base64 -w0)
-   EOF
-   ```
+Ce chart installe notamment :
 
-2. Installez Grafana :
-   ```bash
-   helm repo add grafana https://grafana.github.io/helm-charts
-   helm repo update
-   helm install \
-     --namespace=monitoring \
-     --version=8.6.4 \
-     --set=admin.existingSecret=grafana-auth \
-     --set=service.type=NodePort \
-     --set=service.nodePort=32001 \
-     grafana \
-     grafana/grafana
-   ```
-
-3. Accédez à Grafana via `http://localhost:32001`  
-   Identifiants par défaut : `admin/admin`.
-
-### Ajouter une DataSource Prometheus dans Grafana
-
-- Dans Grafana, ajoutez une datasource :
-  - Name: prometheus
-  - Type: Prometheus
-  - URL: http://prometheus-server
-  - Access: Server (default)
-
-### Créer un Dashboard
-
-- Créez un dashboard avec un panel de type Graph.
-- Utilisez la requête Prometheus suivante :
-  ```promql
-  sum(rate(http_requests_total{app="goprom"}[5m])) by (version)
-  ```
-- Dans le champ `Legend`, ajoutez `{{version}}` pour distinguer les versions de l’application.
+* Prometheus Operator
+* Prometheus
+* Grafana
+* Alertmanager
+* node-exporter
+* kube-state-metrics
+* règles d’alerting et dashboards Kubernetes
 
 ---
 
-## Importer et utiliser le Dashboard Kubernetes Dashboard
+## 2) Accéder à Grafana et Prometheus
 
-Pour aller plus loin dans le monitoring, vous pouvez importer un dashboard complet afin de visualiser des métriques détaillées sur les nœuds du cluster. Le dashboard **Kubernetes Dashboard** (ID 18283) est un exemple très populaire.
+### 2.1 Grafana
 
-### Étapes d’importation d'un dashboard existant
+Port-forward :
 
-1. **Télécharger le JSON du Dashboard :**  
-   Accédez au lien [Kubernetes Dashboard - Dashboard ID 18283](https://grafana.com/grafana/dashboards/18283-kubernetes-dashboard/) et cliquez sur "Download JSON" pour télécharger le fichier sur votre machine.
+```bash
+kubectl port-forward -n monitoring svc/kube-prom-stack-grafana 3000:80
+```
 
-2. **Importer le Dashboard dans Grafana :**
-   - Connectez-vous à Grafana.
-   - Dans la barre latérale, cliquez sur le bouton “+” puis sur “Import”.
-   - Cliquez sur “Upload JSON file” et sélectionnez le fichier que vous venez de télécharger.
-   - Sélectionnez la datasource “prometheus” lors de l’importation.
-   - Cliquez sur “Import” pour finaliser.
+Récupérer le mot de passe admin :
 
-3. **Visualisation :**
-   Le dashboard “Kubernetes Dashboard” est maintenant disponible et vous permettra de visualiser :
-   - L’utilisation du CPU, de la mémoire, du disque
-   - Les IO système
-   - Le réseau
-   - Autres métriques de performances et d’état de santé de vos nœuds Kubernetes
+```bash
+kubectl get secret -n monitoring kube-prom-stack-grafana \
+  -o jsonpath="{.data.admin-password}" | base64 -d; echo
+```
 
-Vérifiez dans Prometheus (via `kubectl port-forward -n monitoring service/prometheus-server 9090:80` puis `http://localhost:9090`) que les cibles “node-exporter” sont bien up. Une fois cela confirmé, le dashboard devrait afficher les métriques détaillées.
+Accès :
+
+```bash
+http://localhost:3000
+```
+
+Identifiant :
+
+* user : `admin`
+* password : récupéré via la commande ci-dessus
 
 ---
+
+### 2.2 Prometheus
+
+```bash
+kubectl port-forward -n monitoring \
+  svc/kube-prom-stack-kube-prometheus-prometheus 9090:9090
+```
+
+Accès :
+
+```bash
+http://localhost:9090
+```
+
+---
+
+## 3) Vérifier le monitoring du cluster
+
+Dans Prometheus :
+
+* **Status → Targets**
+* Vérifier que les cibles liées à :
+
+  * node-exporter
+  * kube-state-metrics
+  * apiserver, scheduler, etc.
+    sont bien **UP**.
+
+Dans Grafana :
+
+* Explorer les dashboards Kubernetes déjà disponibles via la stack.
+
+---
+
+## 4) Installer Istio uniquement avec Helm (sans istioctl)
+
+### 4.1 Ajouter le repo Istio
+
+```bash
+helm repo add istio https://istio-release.storage.googleapis.com/charts
+helm repo update
+```
+
+### 4.2 Créer le namespace Istio
+
+```bash
+kubectl create namespace istio-system
+```
+
+### 4.3 Installer Istio (base + control plane + ingress gateway)
+
+```bash
+helm install istio-base istio/base -n istio-system
+```
+
+```bash
+helm install istiod istio/istiod -n istio-system --wait
+```
+
+```bash
+helm install istio-ingress istio/gateway -n istio-system --wait
+```
+
+Vérification :
+
+```bash
+kubectl get pods -n istio-system
+kubectl get svc -n istio-system
+```
+
+---
+
+## 5) Installer Kiali avec Helm
+
+### 5.1 Ajouter le repo Kiali
+
+```bash
+helm repo add kiali https://kiali.org/helm-charts
+helm repo update
+```
+
+### 5.2 Installer Kiali
+
+Configuration orientation TP (auth anonyme + Prometheus du namespace monitoring) :
+
+```bash
+helm install kiali-server kiali/kiali-server \
+  -n istio-system \
+  --set auth.strategy=anonymous \
+  --set external_services.prometheus.url=http://kube-prom-stack-kube-prometheus-prometheus.monitoring:9090
+```
+
+### 5.3 (Option) Activer le lien Grafana dans Kiali
+
+```bash
+helm upgrade kiali-server kiali/kiali-server \
+  -n istio-system \
+  --set auth.strategy=anonymous \
+  --set external_services.prometheus.url=http://kube-prom-stack-kube-prometheus-prometheus.monitoring:9090 \
+  --set external_services.grafana.enabled=true \
+  --set external_services.grafana.in_cluster_url=http://kube-prom-stack-grafana.monitoring \
+  --set external_services.grafana.url=http://localhost:3000
+```
+
+### 5.4 Accéder à Kiali
+
+```bash
+kubectl port-forward -n istio-system svc/kiali 20001:20001
+```
+
+Accès :
+
+```bash
+http://localhost:20001
+```
+
+---
+
+## 6) Déployer un exemple microservices pour tester l’observabilité
+
+On utilise **Bookinfo** (exemple officiel Istio), parfait pour :
+
+* visualiser un **graph de trafic**
+* observer **latences et erreurs** par dépendance
+* alimenter **Prometheus/Grafana** via Envoy
+
+### 6.1 Créer le namespace applicatif et activer l’injection
+
+```bash
+kubectl create namespace microservices
+kubectl label namespace microservices istio-injection=enabled
+```
+
+### 6.2 Déployer Bookinfo
+
+> Si besoin, remplacez `release-1.22` par une version compatible avec votre environnement.
+
+```bash
+kubectl apply -n microservices \
+  -f https://raw.githubusercontent.com/istio/istio/release-1.22/samples/bookinfo/platform/kube/bookinfo.yaml
+```
+
+Vérifier :
+
+```bash
+kubectl get pods -n microservices
+kubectl get svc -n microservices
+```
+
+---
+
+## 7) Exposer Bookinfo via Gateway Istio
+
+```bash
+kubectl apply -n microservices \
+  -f https://raw.githubusercontent.com/istio/istio/release-1.22/samples/bookinfo/networking/bookinfo-gateway.yaml
+```
+
+### 7.1 Accès via Minikube
+
+```bash
+minikube service -n istio-system istio-ingressgateway --url
+```
+
+Puis ouvrir :
+
+```bash
+<URL>/productpage
+```
+
+### 7.2 Accès générique via port-forward
+
+D’abord repérer le service :
+
+```bash
+kubectl get svc -n istio-system
+```
+
+Puis (si le service s’appelle bien `istio-ingress`) :
+
+```bash
+kubectl port-forward -n istio-system svc/istio-ingress 8080:80
+```
+
+Ouvrir :
+
+```bash
+http://localhost:8080/productpage
+```
+
+---
+
+## 8) Générer du trafic
+
+```bash
+for i in {1..200}; do
+  curl -s http://localhost:8080/productpage > /dev/null
+done
+```
+
+(Si vous utilisez l’URL Minikube, remplacez `http://localhost:8080` par votre `<URL>`.)
+
+---
+
+## 9) Observer dans Kiali et Grafana
+
+### 9.1 Kiali
+
+* Ouvrir Kiali
+* Sélectionner le namespace **microservices**
+* Observer :
+
+  * **Graph** des dépendances
+  * trafic par lien
+  * taux d’erreur
+  * latences
+
+### 9.2 Grafana
+
+* Ouvrir Grafana
+* Chercher des dashboards liés à :
+
+  * Kubernetes / Nodes / Pods
+  * Istio (si présents dans votre bundle)
+
+---
+
+## 10) Requêtes PromQL utiles (mesh)
+
+Dans Prometheus :
+
+Trafic par service destination :
+
+```promql
+sum(rate(istio_requests_total{destination_service_namespace="microservices"}[5m]))
+by (destination_service_name)
+```
+
+Erreurs :
+
+```promql
+sum(rate(istio_requests_total{destination_service_namespace="microservices", response_code=~"5.."}[5m]))
+by (destination_service_name)
+```
+
+
+
+---
+
