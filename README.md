@@ -157,6 +157,16 @@ kubectl get pods -n istio-system
 kubectl get svc -n istio-system
 ```
 
+### 4.4 Activer la collecte des métriques Istio par Prometheus
+
+```bash
+helm upgrade kube-prom-stack prometheus-community/kube-prometheus-stack -n monitoring --reuse-values --set prometheus.prometheusSpec.serviceMonitorSelectorNilUsesHelmValues=false --set prometheus.prometheusSpec.podMonitorSelectorNilUsesHelmValues=false
+```
+
+```bash
+kubectl apply -f https://raw.githubusercontent.com/istio/istio/release-1.22/samples/addons/extras/prometheus-operator.yaml
+```
+
 ---
 
 ## 5) Installer Kiali avec Helm
@@ -320,8 +330,4 @@ Erreurs :
 sum(rate(istio_requests_total{destination_service_namespace="microservices", response_code=~"5.."}[5m]))
 by (destination_service_name)
 ```
-
-
-
----
 
