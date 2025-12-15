@@ -188,7 +188,7 @@ helm install kiali-server kiali/kiali-server \
 helm upgrade kiali-server kiali/kiali-server \
   -n istio-system \
   --set auth.strategy=anonymous \
-  --set external_services.prometheus.url=http://kube-prom-stack-kube-prometheus-prometheus.monitoring:9090 \
+  --set external_services.prometheus.url=http://kube-prom-stack-kube-prome-prometheus.monitoring:9090 \
   --set external_services.grafana.enabled=true \
   --set external_services.grafana.in_cluster_url=http://kube-prom-stack-grafana.monitoring \
   --set external_services.grafana.url=http://localhost:3000
