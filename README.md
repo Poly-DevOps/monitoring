@@ -45,8 +45,7 @@ helm repo update
 ### 1.3 Installer le chart
 
 ```bash
-helm install kube-prom-stack prometheus-community/kube-prometheus-stack \
-  -n monitoring
+helm install kube-prom-stack prometheus-community/kube-prometheus-stack -n monitoring
 ```
 
 Ce chart installe notamment :
@@ -74,8 +73,7 @@ kubectl port-forward -n monitoring svc/kube-prom-stack-grafana 3000:80
 Récupérer le mot de passe admin :
 
 ```bash
-kubectl get secret -n monitoring kube-prom-stack-grafana \
-  -o jsonpath="{.data.admin-password}" | base64 -d; echo
+kubectl get secret -n monitoring kube-prom-stack-grafana -o jsonpath="{.data.admin-password}" | base64 -d; echo
 ```
 
 Accès :
@@ -94,8 +92,7 @@ Identifiant :
 ### 2.2 Prometheus
 
 ```bash
-kubectl port-forward -n monitoring \
-  svc/kube-prom-stack-kube-prome-prometheus 9090:9090
+kubectl port-forward -n monitoring svc/kube-prom-stack-kube-prome-prometheus 9090:9090
 ```
 
 Accès :
@@ -176,22 +173,13 @@ helm repo update
 Configuration orientation TP (auth anonyme + Prometheus du namespace monitoring) :
 
 ```bash
-helm install kiali-server kiali/kiali-server \
-  -n istio-system \
-  --set auth.strategy=anonymous \
-  --set external_services.prometheus.url=http://kube-prom-stack-kube-prometheus-prometheus.monitoring:9090
+helm install kiali-server kiali/kiali-server -n istio-system --set auth.strategy=anonymous --set external_services.prometheus.url=http://kube-prom-stack-kube-prome-prometheus.monitoring:9090
 ```
 
 ### 5.3 (Option) Activer le lien Grafana dans Kiali
 
 ```bash
-helm upgrade kiali-server kiali/kiali-server \
-  -n istio-system \
-  --set auth.strategy=anonymous \
-  --set external_services.prometheus.url=http://kube-prom-stack-kube-prome-prometheus.monitoring:9090 \
-  --set external_services.grafana.enabled=true \
-  --set external_services.grafana.in_cluster_url=http://kube-prom-stack-grafana.monitoring \
-  --set external_services.grafana.url=http://localhost:3000
+helm upgrade kiali-server kiali/kiali-server -n istio-system --set auth.strategy=anonymous --set external_services.prometheus.url=http://kube-prom-stack-kube-prome-prometheus.monitoring:9090 --set external_services.grafana.enabled=true --set external_services.grafana.in_cluster_url=http://kube-prom-stack-grafana.monitoring --set external_services.grafana.url=http://localhost:3000
 ```
 
 ### 5.4 Accéder à Kiali
@@ -228,8 +216,7 @@ kubectl label namespace microservices istio-injection=enabled
 > Si besoin, remplacez `release-1.22` par une version compatible avec votre environnement.
 
 ```bash
-kubectl apply -n microservices \
-  -f https://raw.githubusercontent.com/istio/istio/release-1.22/samples/bookinfo/platform/kube/bookinfo.yaml
+kubectl apply -n microservices -f https://raw.githubusercontent.com/istio/istio/release-1.22/samples/bookinfo/platform/kube/bookinfo.yaml
 ```
 
 Vérifier :
@@ -244,8 +231,7 @@ kubectl get svc -n microservices
 ## 7) Exposer Bookinfo via Gateway Istio
 
 ```bash
-kubectl apply -n microservices \
-  -f https://raw.githubusercontent.com/istio/istio/release-1.22/samples/bookinfo/networking/bookinfo-gateway.yaml
+kubectl apply -n microservices -f https://raw.githubusercontent.com/istio/istio/release-1.22/samples/bookinfo/networking/bookinfo-gateway.yaml
 ```
 
 ### 7.1 Accès via Minikube
