@@ -266,6 +266,20 @@ kubectl get svc -n microservices
 kubectl apply -n microservices -f https://raw.githubusercontent.com/istio/istio/release-1.32/samples/bookinfo/networking/bookinfo-gateway.yaml
 ```
 
+La Gateway Bookinfo écoute sur le port 8080, mais le chart `istio/gateway` envoie le trafic vers le port 80 du pod. Passer la Gateway sur le port 80 :
+
+Bash / PowerShell :
+
+```bash
+kubectl patch gateway.networking.istio.io bookinfo-gateway -n microservices --type=json -p='[{"op":"replace","path":"/spec/servers/0/port/number","value":80}]'
+```
+
+CMD :
+
+```bat
+kubectl patch gateway.networking.istio.io bookinfo-gateway -n microservices --type=json -p "[{\"op\":\"replace\",\"path\":\"/spec/servers/0/port/number\",\"value\":80}]"
+```
+
 ### 7.1 Minikube / Docker Desktop (port-forward)
 
 ```bash
