@@ -24,7 +24,7 @@ Objectifs de ce TP :
 - `kubectl`
 - **Helm déjà installé** (requis)
 
-**Note :** Exécutez les commandes Bash via `Git Bash` (Windows) ou un terminal Bash classique.
+**Note :** Les commandes fonctionnent en **Bash**, **PowerShell** et **CMD**. Quand la syntaxe diffère, les trois variantes sont données.
 
 ---
 
@@ -72,24 +72,17 @@ helm repo update
 Minikube / Docker Desktop :
 
 ```bash
-helm install kube-prom-stack prometheus-community/kube-prometheus-stack -n monitoring --create-namespace \
-  --set prometheus.prometheusSpec.serviceMonitorSelectorNilUsesHelmValues=false \
-  --set prometheus.prometheusSpec.podMonitorSelectorNilUsesHelmValues=false
+helm install kube-prom-stack prometheus-community/kube-prometheus-stack -n monitoring --create-namespace --set grafana.adminPassword=admin123 --set prometheus.prometheusSpec.serviceMonitorSelectorNilUsesHelmValues=false --set prometheus.prometheusSpec.podMonitorSelectorNilUsesHelmValues=false
 ```
 
 EKS (plan de contrôle géré par AWS, non accessible) :
 
 ```bash
-helm install kube-prom-stack prometheus-community/kube-prometheus-stack -n monitoring --create-namespace \
-  --set prometheus.prometheusSpec.serviceMonitorSelectorNilUsesHelmValues=false \
-  --set prometheus.prometheusSpec.podMonitorSelectorNilUsesHelmValues=false \
-  --set kubeControllerManager.enabled=false \
-  --set kubeScheduler.enabled=false \
-  --set kubeEtcd.enabled=false \
-  --set kubeProxy.enabled=false
+helm install kube-prom-stack prometheus-community/kube-prometheus-stack -n monitoring --create-namespace --set grafana.adminPassword=admin123 --set prometheus.prometheusSpec.serviceMonitorSelectorNilUsesHelmValues=false --set prometheus.prometheusSpec.podMonitorSelectorNilUsesHelmValues=false --set kubeControllerManager.enabled=false --set kubeScheduler.enabled=false --set kubeEtcd.enabled=false --set kubeProxy.enabled=false
 ```
 
-Les options `...NilUsesHelmValues=false` permettent à Prometheus de collecter les métriques Istio (section 4.3).
+- `grafana.adminPassword` fixe le mot de passe admin de Grafana (TP uniquement).
+- Les options `...NilUsesHelmValues=false` permettent à Prometheus de collecter les métriques Istio (section 4.3).
 
 Ce chart installe notamment :
 
@@ -107,28 +100,16 @@ Ce chart installe notamment :
 
 ### 2.1 Grafana
 
-Port-forward :
-
 ```bash
 kubectl port-forward -n monitoring svc/kube-prom-stack-grafana 3000:80
 ```
 
-Récupérer le mot de passe admin :
-
-```bash
-kubectl get secret -n monitoring kube-prom-stack-grafana -o jsonpath="{.data.admin-password}" | base64 -d; echo
-```
-
-Accès :
-
-```bash
-http://localhost:3000
-```
+Accès : `http://localhost:3000`
 
 Identifiant :
 
 * user : `admin`
-* password : récupéré via la commande ci-dessus
+* password : `admin123`
 
 ---
 
@@ -138,11 +119,7 @@ Identifiant :
 kubectl port-forward -n monitoring svc/kube-prom-stack-kube-prome-prometheus 9090:9090
 ```
 
-Accès :
-
-```bash
-http://localhost:9090
-```
+Accès : `http://localhost:9090`
 
 ---
 
@@ -185,12 +162,19 @@ helm install istio-base istio/base -n istio-system --create-namespace --set defa
 helm install istiod istio/istiod -n istio-system --wait
 ```
 
+Ingress gateway, Minikube / Docker Desktop :
+
 ```bash
 helm install istio-ingressgateway istio/gateway -n istio-system --wait
 ```
 
+Ingress gateway, EKS Auto Mode (load balancer public) :
+
+```bash
+helm install istio-ingressgateway istio/gateway -n istio-system --wait --set "service.annotations.service\.beta\.kubernetes\.io/aws-load-balancer-scheme=internet-facing"
+```
+
 > Le nom `istio-ingressgateway` donne le label `istio=ingressgateway`, attendu par la Gateway Bookinfo (section 7).
-> Sur EKS, ce service de type LoadBalancer crée automatiquement un load balancer AWS.
 
 Vérification :
 
@@ -223,21 +207,13 @@ helm repo update
 Configuration orientation TP (auth anonyme + Prometheus du namespace monitoring) :
 
 ```bash
-helm install kiali-server kiali/kiali-server -n istio-system \
-  --set auth.strategy=anonymous \
-  --set external_services.prometheus.url=http://kube-prom-stack-kube-prome-prometheus.monitoring:9090
+helm install kiali-server kiali/kiali-server -n istio-system --set auth.strategy=anonymous --set external_services.prometheus.url=http://kube-prom-stack-kube-prome-prometheus.monitoring:9090
 ```
 
 ### 5.3 (Option) Activer le lien Grafana dans Kiali
 
 ```bash
-helm upgrade kiali-server kiali/kiali-server -n istio-system --reuse-values \
-  --set external_services.grafana.enabled=true \
-  --set external_services.grafana.internal_url=http://kube-prom-stack-grafana.monitoring \
-  --set external_services.grafana.external_url=http://localhost:3000 \
-  --set external_services.grafana.auth.type=basic \
-  --set external_services.grafana.auth.username=admin \
-  --set external_services.grafana.auth.password=$(kubectl get secret -n monitoring kube-prom-stack-grafana -o jsonpath="{.data.admin-password}" | base64 -d)
+helm upgrade kiali-server kiali/kiali-server -n istio-system --reuse-values --set external_services.grafana.enabled=true --set external_services.grafana.internal_url=http://kube-prom-stack-grafana.monitoring --set external_services.grafana.external_url=http://localhost:3000 --set external_services.grafana.auth.type=basic --set external_services.grafana.auth.username=admin --set external_services.grafana.auth.password=admin123
 ```
 
 Les liens apparaissent une fois les dashboards Istio importés dans Grafana (section 9.2).
@@ -248,11 +224,7 @@ Les liens apparaissent une fois les dashboards Istio importés dans Grafana (sec
 kubectl port-forward -n istio-system svc/kiali 20001:20001
 ```
 
-Accès :
-
-```bash
-http://localhost:20001
-```
+Accès : `http://localhost:20001`
 
 ---
 
@@ -300,37 +272,80 @@ kubectl apply -n microservices -f https://raw.githubusercontent.com/istio/istio/
 kubectl port-forward -n istio-system svc/istio-ingressgateway 8080:80
 ```
 
-Dans un autre terminal :
+Puis, dans un autre terminal, définir `GATEWAY_URL` :
+
+Bash :
 
 ```bash
 export GATEWAY_URL=http://localhost:8080
+```
+
+PowerShell :
+
+```powershell
+$GATEWAY_URL = "http://localhost:8080"
+```
+
+CMD :
+
+```bat
+set GATEWAY_URL=http://localhost:8080
 ```
 
 (Sur Docker Desktop, le service LoadBalancer est aussi exposé directement sur `http://localhost`.)
 
 ### 7.2 EKS (load balancer AWS)
 
+Récupérer le nom DNS du load balancer :
+
 ```bash
-export GATEWAY_URL=http://$(kubectl get svc -n istio-system istio-ingressgateway -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
-echo $GATEWAY_URL
+kubectl get svc -n istio-system istio-ingressgateway -o jsonpath="{.status.loadBalancer.ingress[0].hostname}"
+```
+
+Puis définir `GATEWAY_URL` (remplacer `<HOSTNAME>`) :
+
+Bash :
+
+```bash
+export GATEWAY_URL=http://<HOSTNAME>
+```
+
+PowerShell :
+
+```powershell
+$GATEWAY_URL = "http://<HOSTNAME>"
+```
+
+CMD :
+
+```bat
+set GATEWAY_URL=http://<HOSTNAME>
 ```
 
 Le DNS du load balancer peut mettre 2 à 3 minutes à répondre.
 
-Ouvrir :
-
-```bash
-$GATEWAY_URL/productpage
-```
+Ouvrir dans le navigateur : `<GATEWAY_URL>/productpage`
 
 ---
 
 ## 8) Générer du trafic
 
+Bash :
+
 ```bash
-for i in {1..200}; do
-  curl -s $GATEWAY_URL/productpage > /dev/null
-done
+for i in {1..200}; do curl -s $GATEWAY_URL/productpage > /dev/null; done
+```
+
+PowerShell :
+
+```powershell
+1..200 | ForEach-Object { curl.exe -s "$GATEWAY_URL/productpage" > $null }
+```
+
+CMD :
+
+```bat
+for /L %i in (1,1,200) do @curl -s %GATEWAY_URL%/productpage > NUL
 ```
 
 ---
