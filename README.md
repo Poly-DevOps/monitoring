@@ -49,6 +49,13 @@ kubectl get nodes
 
 `eksctl` configure automatiquement `kubectl` (création : environ 15-20 min).
 
+Si besoin (autre poste, contexte perdu), mettre à jour le contexte `kubectl` :
+
+```bash
+aws eks update-kubeconfig --region us-east-1 --name tp-monitoring
+kubectl config current-context
+```
+
 ---
 
 ## 1) Installer Prometheus + Grafana avec kube-prometheus-stack
