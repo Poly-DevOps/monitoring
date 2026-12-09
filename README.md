@@ -43,7 +43,7 @@ Activer Kubernetes (Settings → Kubernetes) et allouer au moins 8 Go de RAM à 
 ### EKS
 
 ```bash
-eksctl create cluster --name tp-monitoring --region us-east-1 --nodes 3 --node-type t3.large
+eksctl create cluster --name tp-monitoring --region us-east-1 --enable-auto-mode
 kubectl get nodes
 ```
 
