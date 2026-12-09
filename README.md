@@ -43,7 +43,7 @@ Activer Kubernetes (Settings → Kubernetes) et allouer au moins 8 Go de RAM à 
 ### EKS
 
 ```bash
-eksctl create cluster --name tp-monitoring --region eu-west-3 --nodes 3 --node-type t3.large
+eksctl create cluster --name tp-monitoring --region us-east-1 --nodes 3 --node-type t3.large
 kubectl get nodes
 ```
 
@@ -380,7 +380,7 @@ EKS (supprimer d'abord le gateway pour libérer le load balancer AWS) :
 
 ```bash
 helm uninstall istio-ingressgateway -n istio-system
-eksctl delete cluster --name tp-monitoring --region eu-west-3
+eksctl delete cluster --name tp-monitoring --region us-east-1
 ```
 
 Minikube :
